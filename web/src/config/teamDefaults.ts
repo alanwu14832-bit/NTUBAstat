@@ -59,6 +59,9 @@ export const TEAM_DEFAULTS = {
    *  one, e.g. https://x.github.io/bafinstat), so link previews (LINE, Facebook…) get an absolute picture URL. A build
    *  whose base path differs from it keeps a relative picture. Set it after moving to your own domain. */
   siteUrl: 'https://ntubtstat.mbaw.workers.dev',
+  /** VITE_TEAM_OPEN_PREGAME (1 / 0): 賽前近況 (the coaches' page before a game) open to everyone; off here, so it is for
+   *  教練、紀錄員、管理者 only (the user's call, 2026-12-01; the 系隊 opens it). */
+  openPregame: false,
   /** VITE_TEAM_QUAL_RULE (team / college): the 排行門檻 a leaderboard opens with — 隊內 (PA ≥ 1) or 大專規程 (PA ≥
    *  2.1 × 球隊場數, IP ≥ 1 × 場數; data/qualify.ts). The viewer can still switch. */
   qualRule: 'college' as 'team' | 'college',
@@ -118,6 +121,7 @@ export function resolveTeam(env: Record<string, string | boolean | undefined>): 
     accentInkDark: color('VITE_TEAM_ACCENT_INK_DARK', TEAM_DEFAULTS.accentInkDark),
     pitchRest: TEAM_DEFAULTS.pitchRest,
     siteUrl: siteUrl(str('VITE_TEAM_SITE_URL', '')) ?? TEAM_DEFAULTS.siteUrl,
+    openPregame: ((v) => (v ? !['0', 'false', 'no', 'off'].includes(v.toLowerCase()) : TEAM_DEFAULTS.openPregame))(str('VITE_TEAM_OPEN_PREGAME', '')),
     qualRule: qual === 'college' || qual === 'team' ? qual : TEAM_DEFAULTS.qualRule,
     ogImage: str('VITE_TEAM_OG_IMAGE', TEAM_DEFAULTS.ogImage),
     description: str('VITE_TEAM_DESCRIPTION', TEAM_DEFAULTS.description),

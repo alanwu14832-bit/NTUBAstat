@@ -1,4 +1,5 @@
 import { ARCHIVE } from '../config/archive'
+import { TEAM } from '../config/team'
 import { useDataStore } from '../store/data'
 import type { Role } from '../data/supabase'
 
@@ -31,6 +32,14 @@ export function accessOf(cloud: CloudLike, archive: boolean = !!ARCHIVE): Access
   if (cloud.role === undefined) return { level: 0, role: null, pending: true }
   const role = cloud.role ?? null
   return { level: role ? ROLE_LEVEL[role] : 0, role, pending: false }
+}
+
+/**
+ * 教練以上 (賽前近況, 2026-12-01): 教練, 紀錄員 and 管理者 — a 球員 account is not enough. `open`
+ * (teamDefaults.openPregame) lets everyone in. Like every level, this is what the site shows, not what the database guards.
+ */
+export function canCoach(a: Access, open: boolean = TEAM.openPregame): boolean {
+  return open || a.level >= 2 || a.role === 'coach'
 }
 
 export function useAccess(): Access {
