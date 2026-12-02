@@ -161,6 +161,32 @@ A database change needs a migration in both repos, and the user must run it in b
   Who sees it: 教練以上 here (`openPregame` off; the 系隊 opens it to everyone); 教練以上 = `canCoach` (hooks/useAccess: coach, recorder, admin), `RequireCoach` in Gate.tsx (the
   site's own GateNotice with its own words), `coach` on the nav item. Like every level, the site's gate only: the rows are
   public. `src/test/pregame.test.tsx`.
+- 數據呈現改版 (2026-12-02, the user's pick of 「照你的建議」 from a canvas of 3 × 5 pages; the 系隊 first, then all three sites the same day
+  once the user had seen it): every stats page opens with its numbers and charts that each carry a reference line. **The site shows data,
+  not prose** (the user, same day: 「網站只要呈現數據，不需要有太多敘述」): the head of each page is `components/ui/FindingTiles` — cards
+  with the figure first, a name, a small ruler against the team's own number and one line of facts, written by `data/findings.ts`
+  (`overviewFindings`, `battingFindings`, `pitchingFindings`, `fieldingFindings`, `playerBatFindings`, `playerPitFindings`; a card
+  only when the sample and the gap carry it — ERA against FIP needs 5+ innings and a FIP above zero) — and a card with `to`
+  jumps to the section that shows it; its ruler is drawn only when it has something to compare with (the team's number as a
+  dashed tick, named in the facts line, or 防禦率 ● against FIP ○). No sentences under charts either. The cards' text uses
+  `.figure-body` (index.css: Barlow for figures, `--font-body` for Chinese, so 宋／黑 holds), never a fixed `--font-sans`.
+  `PitchCountCard` picks the pitcher from a dropdown (`Select`), every pitcher who threw.
+  Every 落點 chart is one field (the user's ask, same day): `components/charts/FieldSlices` (賽前近況's five outfield slices, four
+  infield and 投捕, moved out of pages/Pregame.tsx) draws `SprayChart` too (落點 codes summed by `ZONE_OF` in data/pregame: gaps to
+  their side, the catcher with the pitcher), one figure a slice, and a chart given the hits switches 全部／安打／出局 itself.
+  The fields (FieldSlices and 守備's PositionFieldCard) are labelled in 英文簡寫 (LF LC CF RC RF 3B SS 2B 1B, P / C; the user's
+  pick): `ZONE_AT.code`; the hover titles and the screen-reader labels keep the Chinese names.
+  打擊's 圖表 opens with 全隊落點分佈 (`SprayFilterCard` on every batter's plate appearances, with 都看／左投／右投). 總覽: 本季重點, `GameDiffCard` (逐場得失分差, wins up /
+  losses down), `VersusCard` (我隊和對手 on one scale), the cumulative diff kept. 打擊: 打線重點, four tiles with the opponents'
+  number, `DotRankCard` (每個人的 OPS on one scale, team line dashed, blue under .650) and `RankGrid` (six small rankings). 投球: 投手群重點,
+  `WorkloadCard` (誰投了多少, a segment a game), `DumbbellCard` (防禦率和 FIP), `PitchCountCard` (pick a pitcher, one column a game,
+  the team's `pitchRest.dailyMax` dashed) and `AvailabilityCard` (誰可以投, from `restBoard`). 守備: 守備重點,
+  `PositionFieldCard` (the field coloured by errors or chances, a click lists who played there and the games with an error;
+  `data/fieldingView.positionStats`) and `ErrorsByGameCard` (both sides' errors, our unearned runs). 球員: 數據重點,
+  `PaGridCard` (each game a column, each plate appearance a square, from `data/playerView`) and `SprayFilterCard` (落點 by 安打／出局
+  and 左投／右投). The tables stay where they were (below the new cards) so the `#stats` links and `?sort=` keep working.
+  Not drawn from the canvas: 失誤之後丟的分 by position (the data cannot say which error cost which run; the per-game
+  unearned runs are shown instead). `src/test/dataViz.test.tsx`.
 - 2026-11-25 (players' and recorders' asks): 打擊 page's 擊球強度 is a 強擊率 Hard Hit% bar chart (強 ÷ batted balls with a 強度);
   即時比分 shows 球速 (under each pitch of 本打席, the last one, the pitcher's 最快 today) lit 黃 125–134 / 紅 135+ (`speedTone` in
   data/speeds.ts; theme colours `speedClass` in the 文字轉播 and pitch chips); 修改資料 stays open after 儲存修改 (GameView remounts
