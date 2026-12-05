@@ -928,6 +928,8 @@ revoke all on function set_member_player(text, text) from public, anon;
 revoke all on function my_player() from public, anon;
 grant execute on function set_member_player(text, text) to authenticated;
 grant execute on function my_player() to authenticated;
+-- the site reads editors by named columns (column grants since 2026-10-08): add this one, or 帳號管理 cannot see it
+grant select (player) on editors to authenticated;
 
 notify pgrst, 'reload schema';
 

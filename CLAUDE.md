@@ -235,7 +235,8 @@ A database change needs a migration in both repos, and the user must run it in b
   帳號管理 has a 對應球員 picker per account (first option 「自動：X」 / 未對應); `data/myPlayer.accountPlayer` takes the pick if it is on the
   roster, else the longest roster name in the 備註 (one only), else 「#背號」 one player wears. `hooks/useMyPlayer` (cached per user and
   role; before the migration it reads the own row's `note`) and 球員 opens on that player over the last-viewed one; a `?player=` link
-  or a pick still wins. `src/test/myPlayer.test.tsx`.
+  or a pick still wins. `src/test/myPlayer.test.tsx`. `editors` is read by column grants: a new column needs its own
+  `grant select (…) on editors to authenticated` (missed for `player` on 12-04, so the picker never showed: `2026-12-05_member_player_grant.sql`).
 - 2026-11-25 (players' and recorders' asks): 打擊 page's 擊球強度 is a 強擊率 Hard Hit% bar chart (強 ÷ batted balls with a 強度);
   即時比分 shows 球速 (under each pitch of 本打席, the last one, the pitcher's 最快 today) lit 黃 125–134 / 紅 135+ (`speedTone` in
   data/speeds.ts; theme colours `speedClass` in the 文字轉播 and pitch chips); 修改資料 stays open after 儲存修改 (GameView remounts

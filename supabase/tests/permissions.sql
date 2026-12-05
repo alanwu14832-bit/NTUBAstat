@@ -135,6 +135,7 @@ select pg_temp.refused($q$select add_member('z@x.com', 'owner')$q$, 'an unknown 
 select pg_temp.ok(length(add_member('k@x.com', 'coach', '教練')) = 10, 'A adds a coach (2026-11-12) and gets a 邀請碼');
 select pg_temp.ok(set_member_player('p@x.com', ' 王小明 ') = '王小明', 'A sets which player an account is (2026-12-04), trimmed');
 select pg_temp.ok(set_member_player('k@x.com', '') is null, 'an empty 對應球員 clears it');
+select pg_temp.ok(pg_temp.val($q$select player from editors where email = 'p@x.com'$q$) = '王小明', 'A reads the 對應球員 column (column grant, 2026-12-05)');
 select pg_temp.refused($q$select set_member_player('nobody@x.com', '甲')$q$, 'set_member_player refuses an email not on the list');
 select pg_temp.ok(set_quick_login('248163', 30) = 'on', 'A sets the 快速登入密碼 (its DELETE has a WHERE)');
 delete from editors where email = 'a@x.com';   -- row level security leaves his own row alone
