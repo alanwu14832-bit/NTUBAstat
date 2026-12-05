@@ -192,7 +192,7 @@ alter table albums enable row level security;
 drop policy if exists "public read" on albums;
 create policy "public read" on albums for select using (true);
 drop policy if exists "editors write" on albums;
-create policy "editors write" on albums for all to authenticated using (is_editor()) with check (is_editor());
+-- (2026-12-05: the write policy is "album editors write", below the 身分分層, so 管理者 can let a player edit albums too)
 
 -- ---------------------------------------------------------------- Tournament registration lists (報名名單)
 -- one row per year + tournament (e.g. 2026 大專盃); a game finds its list by year(date) + tournament
@@ -930,6 +930,29 @@ grant execute on function set_member_player(text, text) to authenticated;
 grant execute on function my_player() to authenticated;
 -- the site reads editors by named columns (column grants since 2026-10-08): add this one, or 帳號管理 cannot see it
 grant select (player) on editors to authenticated;
+
+-- 2026-12-05 誰可以編輯相簿 (supabase/migrations/2026-12-05_album_editors.sql): recorders and admins, plus the accounts
+-- an admin ticks 「可編輯相簿」 in 帳號管理 (editors.albums)
+alter table editors add column if not exists albums boolean not null default false;
+create or replace function can_edit_albums() returns boolean
+language sql stable security definer set search_path = public as $$
+  select is_editor() or exists (select 1 from editors where user_id = auth.uid() and albums)
+$$;
+create or replace function set_member_albums(p_email text, p_on boolean) returns boolean
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception '只有管理者可以設定誰能編輯相簿' using errcode = '42501'; end if;
+  update editors set albums = coalesce(p_on, false) where lower(email) = lower(trim(p_email));
+  if not found then raise exception '名單上沒有這個 email' using errcode = 'P0002'; end if;
+  return coalesce(p_on, false);
+end $$;
+revoke all on function can_edit_albums() from public, anon;
+revoke all on function set_member_albums(text, boolean) from public, anon;
+grant execute on function can_edit_albums() to authenticated;
+grant execute on function set_member_albums(text, boolean) to authenticated;
+grant select (albums) on editors to authenticated;
+drop policy if exists "album editors write" on albums;
+create policy "album editors write" on albums for all to authenticated using (can_edit_albums()) with check (can_edit_albums());
 
 -- 2026-12-05 球員卡照片 (supabase/migrations/2026-12-05_player_photos.sql): anyone looks, only 管理者 add or change
 create table if not exists player_photos (

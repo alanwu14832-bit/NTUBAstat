@@ -10,6 +10,8 @@ export interface Editor {
   role?: 'player' | 'coach' | 'recorder' | 'admin'
   /** which player the account is (the name as on the roster; null: not picked) — after the 2026-12-04 member_player migration */
   player?: string | null
+  /** 可編輯相簿: an admin let this account add and change albums — after the 2026-12-05 album_editors migration */
+  albums?: boolean
 }
 
 /** 10-character 邀請碼 shown as K7Q2M-9XAPD. */
