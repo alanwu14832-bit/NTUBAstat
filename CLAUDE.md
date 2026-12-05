@@ -230,7 +230,7 @@ A database change needs a migration in both repos, and the user must run it in b
   shown (`pctOf`: whole percent, <1 for a ball that rounds to 0; colours stay by count, the hover gives both), one setting for
   every chart, kept on the device (`sprayPct` in store/ui, `bafin.spray.pct.v1`). 賽前近況's field and 守備's 球場 keep counts.
   `src/test/sprayPct.test.tsx`.
-- 帳號對應球員 (2026-12-04, the user's ask 「哪個球員登入就是直接顯示誰的頁面」, the pick 「管理者選＋備註自動比對」; all three sites): `editors.player`
+- 帳號對應球員 (2026-12-04, the user's ask 「哪個球員登入就是直接顯示誰的頁面」, the pick 「管理者選＋備註自動比對」; this site and the 霸龍's only — the 系隊 had it taken back out: 「系隊不用這項功能」): `editors.player`
   (`2026-12-04_member_player.sql`: `set_member_player` for admins, `my_player()` gives the signed-in account its `player` and `note`).
   帳號管理 has a 對應球員 picker per account (first option 「自動：X」 / 未對應); `data/myPlayer.accountPlayer` takes the pick if it is on the
   roster, else the longest roster name in the 備註 (one only), else 「#背號」 one player wears. `hooks/useMyPlayer` (cached per user and
