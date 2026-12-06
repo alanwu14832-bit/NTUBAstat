@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { usePageFilters } from '../hooks/usePageFilters'
 import { useMyPlayer } from '../hooks/useMyPlayer'
 import { useSearchParams } from 'react-router-dom'
@@ -31,7 +31,6 @@ import { Badge } from '../components/ui/Badge'
 import { PlayerPicker, type PickerRow } from '../components/ui/PlayerPicker'
 import { Button } from '../components/ui/Button'
 import { Select } from '../components/ui/Select'
-import { RosterEditor } from '../components/ui/RosterEditor'
 import { CompletenessCard } from '../components/ui/CompletenessCard'
 import { RegistrationEditor } from '../components/ui/RegistrationEditor'
 import { Tabs } from '../components/ui/Tabs'
@@ -67,6 +66,9 @@ import { f2, f3, pct0, percentile, posLabel, shortDate } from '../lib/fmt'
 import { cx } from '../lib/format'
 import { PlayerBackdrop, PlayerPhotoPlanes } from '../components/ui/PlayerArt'
 import { RollingNumber } from '../components/motion/RollingNumber'
+
+// 編輯名單 reads Excel (data/rosterImport → xlsx, 160 KB gzipped): fetched when a 紀錄員 opens it, not with the page
+const RosterEditor = lazy(() => import('../components/ui/RosterEditor').then((m) => ({ default: m.RosterEditor })))
 
 /** His plate appearances, plus the ones he ran for (代跑: the run and steals are his). */
 const ranOrBatted = (p: BattingPA, name: string) => p.batter === name || p.runner === name
@@ -617,7 +619,9 @@ export function PlayersPage() {
 
       {editingRoster && (
         <Card title="編輯球員名單" subtitle="背號、姓名、守位、慣用手、狀態；儲存後全站更新">
-          <RosterEditor base={base} busy={cloud.pushing} onCancel={() => setEditingRoster(false)} onSave={async (c) => { await saveRoster(c); setEditingRoster(false) }} />
+          <Suspense fallback={<p className="text-[13px] text-muted">載入中…</p>}>
+            <RosterEditor base={base} busy={cloud.pushing} onCancel={() => setEditingRoster(false)} onSave={async (c) => { await saveRoster(c); setEditingRoster(false) }} />
+          </Suspense>
         </Card>
       )}
       {editingRoster && <CompletenessCard ds={base} />}
