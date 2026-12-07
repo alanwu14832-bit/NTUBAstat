@@ -653,7 +653,16 @@ export async function deleteAlbumRow(id: string) {
 export interface PlayerPhotoRow { player: string; bg: string | null; fg: string | null; look: unknown; updated_at: string }
 const PHOTO_BUCKET = 'player-photos'
 const photosMissing = (e: PgError | null) => !!e && (e.code === '42P01' || e.code === 'PGRST205' || /player_photos/.test(e.message))
-const photosError = (e: { message: string }) => new Error(/row-level security|permission denied|Unauthorized|not authorized/i.test(e.message) ? '只有管理者可以改球員照片' : /player_photos|Bucket not found/i.test(e.message) ? '球員照片需要管理員先在 Supabase 執行 supabase/migrations/2026-12-05_player_photos.sql' : e.message)
+const photosError = (e: { message: string }) => new Error(/row-level security|permission denied|Unauthorized|not authorized/i.test(e.message) ? '只有管理者和球員本人可以改這位球員的照片' : /player_photos|Bucket not found/i.test(e.message) ? '球員照片需要管理員先在 Supabase 執行 supabase/migrations/2026-12-05_player_photos.sql' : e.message)
+/**
+ * The player whose photos this account may change as his own (2026-12-07_player_photo_owner.sql: the admin's 對應球員, else the
+ * account's 備註, the same rule the 球員 page opens by), or null — none, or before that migration (then only 管理者 change photos).
+ */
+export async function fetchMyPhotoPlayer(): Promise<string | null> {
+  const { data, error } = await supabase().rpc('my_photo_player')
+  if (error) { if (missingFn(error, 'my_photo_player')) return null; throw new Error(error.message) }
+  return typeof data === 'string' && data ? data : null
+}
 /** Returns null when the player_photos table does not exist yet (the migration has not been run). */
 export async function fetchPlayerPhotos(): Promise<PlayerPhotoRow[] | null> {
   const { data, error } = await supabase().from('player_photos').select('player, bg, fg, look, updated_at')

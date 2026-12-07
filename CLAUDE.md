@@ -271,6 +271,14 @@ A database change needs a migration in both repos, and the user must run it in b
   or the start of the jersey number (`matches`), 全部／投手／捕手／內野／外野 chips with counts (`inGroup`, second position counts too),
   ↑ ↓ Enter Esc; the sort toggle and 報名名單 tabs under the chips, 報名名單／編輯名單 at the bottom. Rows come from `pickerRows` in
   pages/Players.tsx. The panel keeps `id="roster-panel"`. `src/test/playerPicker.test.tsx`.
+- 球員自己改自己的照片 (2026-12-07, the user: 「校隊、霸龍。改成球員只能改自己的照片。系隊維持現在這樣」; **this site and the 霸龍's
+  only** — the 系隊 keeps 管理者 only): `2026-12-07_player_photo_owner.sql` — `my_photo_player()` (security definer: the account's
+  `editors.player` when it is on the roster, else the note's longest roster name (unique) or 「#背號」 one player wears, the same rule
+  as data/myPlayer.accountPlayer) and `can_edit_player_photo(p)` (is_admin() or p = my_photo_player()), the player_photos policy
+  "admins or the player write", and Storage: a player adds / reads / removes files only under `u/<auth.uid()>/` (and only with a
+  player of his own); admins anywhere. The site: `hooks/useMyPhotoPlayer` (the RPC, cached per account; null before the
+  migration), `canEditPhotos` in data/playerPhotos (the 照片 button on 球員), `photoPath(kind, type, owner)` puts new files in the
+  account's folder. A player replacing an admin's photo cannot remove the admin's old file (it stays unused in the bucket).
 - 相簿 by 盃賽 + 誰可以編輯相簿 (2026-12-05, the user's ask; all three sites): the 相簿 page lists each year's albums in one group per
   盃賽 (`albumGroups` in data/albums: `${year}|g|${tournament}`, albums not tied to a game in 其他活動, a game's missing-photos
   placeholder in its own group), newest group first; each group's head is a button (name, 相簿／影片／還沒有 counts, the dates)
