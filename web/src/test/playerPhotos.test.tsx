@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { vi } from 'vitest'
 import type { User } from '@supabase/supabase-js'
-import { cleanLook, DEFAULT_LOOK, photoPath } from '../data/playerPhotos'
+import { canEditPhotos, cleanLook, DEFAULT_LOOK, photoPath } from '../data/playerPhotos'
 import { featherAlpha } from '../lib/cutoutMath'
 import { SEED_DATASET } from '../data/seed'
 import { DEFAULT_FILTERS } from '../data/types'
@@ -48,6 +48,9 @@ describe('a stored look', () => {
     expect(photoPath('bg', 'image/webp')).toMatch(/^bg\/[\w-]+\.webp$/)
     expect(photoPath('fg', 'image/png')).toMatch(/^fg\/[\w-]+\.png$/)
     expect(photoPath('fg', 'image/png')).not.toBe(photoPath('fg', 'image/png'))
+    // 2026-12-07: into the signed-in account's own folder (a player may only write there); an odd id is not used as a folder
+    expect(photoPath('bg', 'image/webp', '00000000-0000-0000-0000-0000000000e2')).toMatch(/^u\/00000000-0000-0000-0000-0000000000e2\/bg\/[\w-]+\.webp$/)
+    expect(photoPath('bg', 'image/webp', '../x')).toMatch(/^bg\//)
   })
 })
 
@@ -119,5 +122,15 @@ describe('the 球員 card', () => {
     await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: '儲存' })) })
     expect(saveRow).toHaveBeenCalledWith(expect.objectContaining({ bg: 'bg/a.webp', fg: null }))
     expect(removeFiles).toHaveBeenCalledWith(['fg/b.webp'])
+  })
+})
+
+describe('who may change a player\'s photos (2026-12-07)', () => {
+  it('an admin any player, a player only his own', () => {
+    expect(canEditPhotos('王小明', { admin: true, own: null })).toBe(true)
+    expect(canEditPhotos('王小明', { admin: false, own: '王小明' })).toBe(true)
+    expect(canEditPhotos('李大華', { admin: false, own: '王小明' })).toBe(false)
+    expect(canEditPhotos('王小明', { admin: false, own: null })).toBe(false)
+    expect(canEditPhotos(undefined, { admin: true, own: null })).toBe(false)
   })
 })

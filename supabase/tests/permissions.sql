@@ -269,6 +269,73 @@ delete from player_photos where player = '甲';
 select pg_temp.ok(pg_temp.val('select count(*) from player_photos')::int = 0, 'A removes them');
 reset role;
 
+\echo '--- 球員只能改自己的照片 (2026-12-07)'
+-- the roster, and P's account pointed at 王小明 (his own 對應球員 and note are put back at the end)
+create temp table p_keep as select player, note from editors where email = 'p@x.com';
+insert into players (name, number) values ('王小明', '18'), ('李大華', '7'), ('王小', '9') on conflict (name) do nothing;
+update editors set player = '王小明' where email = 'p@x.com';
+select pg_temp.act('00000000-0000-0000-0000-00000000000a', 'a@x.com');
+set role authenticated;
+insert into player_photos (player, bg) values ('李大華', 'bg/l.webp');
+select pg_temp.ok(my_photo_player() is null, 'A has no player of his own');
+reset role;
+select pg_temp.act('00000000-0000-0000-0000-0000000000e2', 'p@x.com');
+set role authenticated;
+select pg_temp.ok(my_photo_player() = '王小明', 'P''s own player is his 對應球員');
+insert into player_photos (player, bg, look) values ('王小明', 'u/00000000-0000-0000-0000-0000000000e2/bg/1.webp', '{}');
+select pg_temp.ok(pg_temp.val($q$select bg from player_photos where player = '王小明'$q$) like 'u/%/bg/1.webp', 'P saves his own photos');
+insert into player_photos (player, bg) values ('王小明', 'u/x/bg/2.webp') on conflict (player) do update set bg = excluded.bg;
+select pg_temp.ok(pg_temp.val($q$select bg from player_photos where player = '王小明'$q$) = 'u/x/bg/2.webp', 'P changes them (the site''s upsert)');
+select pg_temp.refused($q$insert into player_photos (player, bg) values ('王小', 'x.webp')$q$, 'P cannot add another player''s photos');
+select pg_temp.refused($q$update player_photos set player = '王小' where player = '王小明'$q$, 'P cannot hand his photos to another player');
+update player_photos set bg = 'p.webp' where player = '李大華';
+delete from player_photos where player = '李大華';
+select pg_temp.ok(pg_temp.val($q$select bg from player_photos where player = '李大華'$q$) = 'bg/l.webp', 'P cannot change or remove another player''s photos');
+delete from player_photos where player = '王小明';
+select pg_temp.ok(pg_temp.val($q$select count(*) from player_photos where player = '王小明'$q$)::int = 0, 'P removes his own photos');
+reset role;
+-- without an admin's pick the note decides, as on the 球員 page: the longest roster name, else a number one player wears
+update editors set player = '不在名單', note = '王小明學長' where email = 'p@x.com';
+select pg_temp.act('00000000-0000-0000-0000-0000000000e2', 'p@x.com');
+set role authenticated;
+select pg_temp.ok(my_photo_player() = '王小明', 'a pick off the roster falls back to the note (the longest name: 王小明, not 王小)');
+reset role;
+update editors set player = null, note = '#7 外野' where email = 'p@x.com';
+select pg_temp.act('00000000-0000-0000-0000-0000000000e2', 'p@x.com');
+set role authenticated;
+select pg_temp.ok(my_photo_player() = '李大華', 'a 背號 in the note names the one player who wears it');
+update player_photos set bg = 'bg/mine.webp' where player = '李大華';
+select pg_temp.ok(pg_temp.val($q$select bg from player_photos where player = '李大華'$q$) = 'bg/mine.webp', 'so he may change that player''s photos');
+reset role;
+update editors set player = null, note = '#70' where email = 'p@x.com';
+select pg_temp.act('00000000-0000-0000-0000-0000000000e2', 'p@x.com');
+set role authenticated;
+select pg_temp.ok(my_photo_player() is null, '#70 is not #7');
+select pg_temp.refused($q$insert into player_photos (player, bg) values ('王小明', 'x.webp')$q$, 'an account that names no player adds no photos');
+reset role;
+select pg_temp.act('00000000-0000-0000-0000-0000000000e1', 'r@x.com');
+set role authenticated;
+select pg_temp.ok(my_photo_player() is null, 'R (recorder, no player) has none');
+select pg_temp.refused($q$insert into player_photos (player, bg) values ('王小明', 'x.webp')$q$, 'R still cannot add photos');
+reset role;
+select pg_temp.act('00000000-0000-0000-0000-0000000000a1', null, true);
+set role authenticated;
+select pg_temp.ok(my_photo_player() is null, 'a 快速登入 session has no player');
+reset role;
+select pg_temp.act(null);
+set role anon;
+select pg_temp.refused('select my_photo_player()', 'anon cannot call my_photo_player');
+select pg_temp.refused($q$select can_edit_player_photo('王小明')$q$, 'anon cannot call can_edit_player_photo');
+reset role;
+select pg_temp.act('00000000-0000-0000-0000-00000000000a', 'a@x.com');
+set role authenticated;
+select pg_temp.ok(can_edit_player_photo('王小明'), 'A may still change any player''s photos');
+delete from player_photos where player = '李大華';
+select pg_temp.ok(pg_temp.val('select count(*) from player_photos')::int = 0, 'A removes them');
+reset role;
+update editors set player = k.player, note = k.note from p_keep k where email = 'p@x.com';
+drop table p_keep;
+
 \echo '--- 誰可以編輯相簿 (2026-12-05)'
 -- P is a coach by now (above); the admin lets him edit albums, the recorder R could already
 select pg_temp.act('00000000-0000-0000-0000-0000000000e2', 'p@x.com');

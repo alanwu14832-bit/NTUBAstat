@@ -11,6 +11,7 @@ import { cleanLook, DEFAULT_LOOK, encodePhoto, hasTransparency, LOOK_LIMITS, pho
 import { deletePlayerPhotoRow, removePlayerPhotoFiles, savePlayerPhotoRow, uploadPlayerPhoto } from '../../data/supabase'
 import { refreshPlayerPhotos, usePlayerPhotos } from '../../hooks/usePlayerPhotos'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useDataStore } from '../../store/data'
 import { cx } from '../../lib/format'
 
 type Photo = CanvasImageSource & { width: number; height: number }
@@ -35,12 +36,14 @@ async function pngUrl(src: HTMLCanvasElement | Photo): Promise<string> {
 }
 
 /**
- * 球員卡照片 (管理者 only): a background photo and a front photo (cut out on this device, then 手動修邊 if needed), where
+ * 球員卡照片 (管理者, and since 2026-12-07 a player on his own card): a background photo and a front photo (cut out on this device, then 手動修邊 if needed), where
  * each sits, and a preview of the card as phones and computers will show it. 儲存 uploads the pictures (WebP) to the
  * public `player-photos` bucket and saves where they sit; files no longer used are removed.
  */
 export function PlayerPhotoDialog({ open, onClose, player, number }: { open: boolean; onClose: () => void; player: string; number?: string }) {
   const photos = usePlayerPhotos()
+  // new files go into this account's own folder (a player may only write there)
+  const owner = useDataStore((st) => (st.cloud.user && !st.cloud.user.is_anonymous ? st.cloud.user.id : null))
   const savedRow = photos.rows.get(player)
   const saved = photos.photos.get(player)
   const wide = useMediaQuery('(min-width: 640px)')
@@ -125,8 +128,8 @@ export function PlayerPhotoDialog({ open, onClose, player, number }: { open: boo
     try {
       let bgPath = bgGone ? null : savedRow?.bg ?? null
       let fgPath = fgGone ? null : savedRow?.fg ?? null
-      if (bg) { const blob = await encodePhoto(bg.photo, 1920, 'image/jpeg', 0.82); const path = photoPath('bg', blob.type); await uploadPlayerPhoto(path, blob); uploaded.push(path); bgPath = path }
-      if (front) { const blob = await encodePhoto(front.cut, 1400, 'image/png', 0.9); const path = photoPath('fg', blob.type); await uploadPlayerPhoto(path, blob); uploaded.push(path); fgPath = path }
+      if (bg) { const blob = await encodePhoto(bg.photo, 1920, 'image/jpeg', 0.82); const path = photoPath('bg', blob.type, owner); await uploadPlayerPhoto(path, blob); uploaded.push(path); bgPath = path }
+      if (front) { const blob = await encodePhoto(front.cut, 1400, 'image/png', 0.9); const path = photoPath('fg', blob.type, owner); await uploadPlayerPhoto(path, blob); uploaded.push(path); fgPath = path }
       if (!bgPath && !fgPath) await deletePlayerPhotoRow(player)
       else await savePlayerPhotoRow({ player, bg: bgPath, fg: fgPath, look })
       const unused = [savedRow?.bg, savedRow?.fg].filter((p): p is string => !!p && p !== bgPath && p !== fgPath)

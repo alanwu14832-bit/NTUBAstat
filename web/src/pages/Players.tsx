@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { usePageFilters } from '../hooks/usePageFilters'
 import { useMyPlayer } from '../hooks/useMyPlayer'
+import { useMyPhotoPlayer } from '../hooks/useMyPhotoPlayer'
+import { canEditPhotos } from '../data/playerPhotos'
 import { useSearchParams } from 'react-router-dom'
 import { useOpenGame } from '../hooks/useOpenGame'
 import { median, previousSeason, sameGroup } from '../data/radar'
@@ -162,6 +164,7 @@ export function PlayersPage() {
   }, [s.batting, s.pitching, names])
   // a signed-in player opens on his own page (2026-12-04): the admin's 對應球員, else his account's 備註 (data/myPlayer)
   const mine = useMyPlayer(roster)
+  const photoPlayer = useMyPhotoPlayer()
   const own = mine && names.includes(mine) ? mine : null
   const [selected, setSelected] = useState<string>(() => { const last = readLastPlayer(); return requested && names.includes(requested) ? requested : own ?? (names.includes(last) ? last : busiest ?? names[0] ?? '') })
   const [open, setOpen] = useState(false)
@@ -421,7 +424,8 @@ export function PlayersPage() {
   // 球員卡照片: the card shows them where the player has any; the stories and the compare picker then sit under the photo
   const photo = player ? photos.photos.get(player.name) : undefined
   const lower = !!player
-  const canPhoto = cloud.configured && access.level >= 3 && !access.pending
+  // 管理者 put photos on any card; a signed-in player on his own (the database checks it again: 2026-12-07_player_photo_owner.sql)
+  const canPhoto = cloud.configured && !access.pending && canEditPhotos(player?.name, { admin: access.level >= 3, own: photoPlayer })
 
   // 成績卡: a share image of the numbers on screen, with the period and sample written on it
   const sharePlayer = () => {
@@ -591,7 +595,7 @@ export function PlayersPage() {
           <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
             {player && tab !== 'career' && <div className="min-w-[8rem] flex-1"><ComparePicker names={comparable(tab)} selected={compareList} main={selected} onChange={setCompareList} max={MAX_COMPARE} roster={roster} /></div>}
             <div className="flex items-center justify-end gap-1 shrink-0 ml-auto -mr-2">
-              {player && canPhoto && <Button variant="ghost" size="sm" icon={<ImagePlus />} onClick={() => setPhotoEdit(true)} title="放這位球員的背景照片和去背照片（只有管理者看得到這個按鈕）">照片</Button>}
+              {player && canPhoto && <Button variant="ghost" size="sm" icon={<ImagePlus />} onClick={() => setPhotoEdit(true)} title="放這位球員的背景照片和去背照片（管理者和球員本人看得到這個按鈕）">照片</Button>}
               {player && <Button variant="ghost" size="sm" icon={<Smartphone />} onClick={() => setStory(true)} title="做一張成績圖，分享到 Instagram 限時動態（單場或本季）">限動</Button>}
               {player && (bat || pit) && <Button variant="ghost" size="sm" icon={<Download />} onClick={sharePlayer} title="下載這位球員的成績卡（PNG），標明期間與樣本">成績卡</Button>}
               <Button variant="ghost" aria-label="上一位" className="size-10 pointer-fine:size-9" icon={<ChevronLeft />} onClick={() => step(-1)} disabled={names.length < 2} />

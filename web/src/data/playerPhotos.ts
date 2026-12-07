@@ -35,11 +35,20 @@ export function cleanLook(raw: unknown): PhotoLook {
   }
 }
 
-/** A new file's place in the bucket: a fresh random name each time (so browsers never show an old copy). */
-export function photoPath(kind: 'bg' | 'fg', type: string): string {
+/**
+ * A new file's place in the bucket: a fresh random name each time (so browsers never show an old copy), in the signed-in
+ * account's own folder `u/<account id>/` when there is one — a player may only put files there (2026-12-07_player_photo_owner.sql).
+ */
+export function photoPath(kind: 'bg' | 'fg', type: string, owner?: string | null): string {
   const ext = type === 'image/png' ? 'png' : type === 'image/jpeg' ? 'jpg' : 'webp'
   const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
-  return `${kind}/${id}.${ext}`
+  return `${owner && /^[\w-]{8,64}$/.test(owner) ? `u/${owner}/` : ''}${kind}/${id}.${ext}`
+}
+
+/** May this account change this player's photos: an admin any player's, a player (his account's player) his own. */
+export function canEditPhotos(player: string | null | undefined, opts: { admin: boolean; own: string | null | undefined }): boolean {
+  if (!player) return false
+  return opts.admin || (!!opts.own && opts.own === player)
 }
 
 /** The photo drawn within `max` px on its longer side, as WebP (or `fallback` where WebP cannot be written). */
