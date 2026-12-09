@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { batHeadline, gameBatCard, gamePitCard, pitHeadline, seasonBatCard, seasonPitCard, storyCard, storyFileName, storyGames, storyPlayers, type StorySource } from './storyCard'
+import { applyPicks, PICK_MAX, batHeadline, gameBatCard, gamePitCard, pitHeadline, seasonBatCard, seasonPitCard, storyCard, storyFileName, storyGames, storyPlayers, type StorySource } from './storyCard'
 import { SEED_DATASET } from './seed'
 import { battingLines, pitchingLines, summarizeGame } from './stats'
 import { DEFAULT_PARAMS } from './types'
@@ -96,5 +96,25 @@ describe('限時動態: the photo always covers its frame', () => {
   it('a tall photo fills the width', () => {
     const r = photoRect(900, 1600, { fx: 0.5, fy: 0, zoom: 1 })
     expect(r.w).toBeCloseTo(STORY_W); expect(r.y).toBeCloseTo(0); expect(r.h).toBeGreaterThan(1040)
+  })
+})
+
+describe('限時動態: the reader picks the numbers (2026-12-09)', () => {
+  it('every card offers a pool, and by default shows the site\'s numbers', () => {
+    for (const c of [gameBatCard(src, game.id, hitter.name)!, gamePitCard(src, game.id, pitcher.name)!, seasonBatCard(src, hitter.name)!, seasonPitCard(src, pitcher.name)!]) {
+      expect(c.pool.length).toBeGreaterThan(c.big.length + c.small.length - 1)
+      expect(c.picks.map((k) => c.pool.find((p) => p.key === k)!.label)).toEqual([...c.big, ...c.small].map((b) => b.label))
+      expect(applyPicks(c, null)).toBe(c)
+      expect(applyPicks(c, ['nope'])).toBe(c)
+    }
+  })
+  it('the picks in order: three in large type, the rest under them, at most seven', () => {
+    const c = gameBatCard(src, game.id, hitter.name)!
+    const p = applyPicks(c, ['rbi', 'hab', 'bb', 'tb'])
+    expect(p.big.map((b) => b.label)).toEqual(['打點', '打數–安打', '保送'])
+    expect(p.small).toEqual([{ label: '壘打數', value: String(hitter.tb) }])
+    expect(p.picks).toEqual(['rbi', 'hab', 'bb', 'tb'])
+    expect(applyPicks(c, c.pool.map((x) => x.key)).picks).toHaveLength(PICK_MAX)
+    expect(applyPicks(c, ['hr', 'hr', 'missing', 'r']).picks).toEqual(['hr', 'r'])
   })
 })
