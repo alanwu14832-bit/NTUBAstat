@@ -12,7 +12,7 @@ import { f2, f3, pct0 } from '../lib/fmt'
 export type StoryKind = 'game-bat' | 'game-pit' | 'season-bat' | 'season-pit'
 export const STORY_KIND_LABEL: Record<StoryKind, string> = { 'game-bat': '單場打擊', 'game-pit': '單場投球', 'season-bat': '本季打擊', 'season-pit': '本季投球' }
 export interface StoryStat { label: string; value: string }
-/** One number the reader may put on the card: its name and value (its scorebook code kept for the other sites' posters). */
+/** One number the reader may put on the card: its name and value, and (for the poster templates) its scorebook code. */
 export interface StoryPick extends StoryStat { key: string; code: string; codeValue: string }
 export interface StoryCard {
   kind: StoryKind
@@ -33,6 +33,10 @@ export interface StoryCard {
   /** every number this card may show, for the reader to pick from (`applyPicks`), and the keys of the ones shown now */
   pool: StoryPick[]
   picks: string[]
+  /** the poster templates' numbers, scorebook style: 「H-AB 2-4」「HR 1」… / 「IP 3.2」「K 3」… */
+  stats: StoryStat[]
+  /** the same in one line: 「2-4 1HR 3RBI 1SB」 / 「3.2 IP  3 K  0 BB  0 R」 (the reader may reword it) */
+  statLine: string
   /** 好球率 bar (pitchers, when pitches were recorded) */
   bar?: { strikes: number; balls: number }
   headline: string
@@ -107,6 +111,24 @@ export function pitHeadline(l: Pick<PitchingLine, 'ipDisplay' | 'k' | 'r' | 'w' 
   return `${dec}${l.ipDisplay} 局 ${l.k} 三振，${l.r ? `失 ${l.r} 分` : '無失分'}`
 }
 
+/** A single game's batting in scorebook shorthand: 安打-打數 first, then what happened (at most four more). */
+export function batStats(l: Pick<BattingLine, 'ab' | 'h' | 'hr' | 'rbi' | 'r' | 'sb' | 'bb' | 'hbp' | 'h2' | 'h3'>): StoryStat[] {
+  const more = ([['HR', l.hr], ['3B', l.h3], ['2B', l.h2], ['RBI', l.rbi], ['BB', l.bb], ['HBP', l.hbp], ['SB', l.sb], ['R', l.r]] as const).filter(([, v]) => v > 0).slice(0, 4)
+  return [{ label: 'H-AB', value: `${l.h}-${l.ab}` }, ...more.map(([label, v]) => ({ label, value: String(v) }))]
+}
+/** A single game's pitching: 局數, 三振, 四壞, 失分 (always all four: a 0 there is the good news). */
+export function pitStats(l: Pick<PitchingLine, 'ipDisplay' | 'k' | 'bb' | 'r'>): StoryStat[] {
+  return [{ label: 'IP', value: l.ipDisplay }, { label: 'K', value: String(l.k) }, { label: 'BB', value: String(l.bb) }, { label: 'R', value: String(l.r) }]
+}
+/** The numbers in one line: a game's 安打-打數 stands alone, the rest read 「1HR」; pitching and seasons read 「3.2 IP」. */
+export function statLine(stats: StoryStat[]): string {
+  // 「1HR」, but a double reads 「2B」 (one) or 「2×2B」, never 「12B」
+  const one = (x: StoryStat) => (/^\d/.test(x.label) ? (x.value === '1' ? x.label : `${x.value}×${x.label}`) : `${x.value}${x.label}`)
+  if (stats[0]?.label === 'H-AB') return [stats[0].value, ...stats.slice(1).map(one)].join(' ')
+  return stats.map((x) => `${x.value} ${x.label}`).join('  ')
+}
+const withStats = (stats: StoryStat[]) => ({ stats, statLine: statLine(stats) })
+
 const pk = (key: string, label: string, value: string | number, code: string, codeValue?: string | number): StoryPick =>
   ({ key, label, value: String(value), code, codeValue: String(codeValue ?? value) })
 /** The pool and the keys of the numbers the card shows by default (big, then small). */
@@ -138,7 +160,7 @@ export function gameBatCard(src: StorySource, gameId: string, name: string): Sto
     const sl = battingLines(src.counted, sr.batting, src.params).find((x) => x.name === name)
     if (sl && sl.pa) footer = seasonBatText(sr.season, sl)
   }
-  return { kind: 'game-bat', ...gameHead(src, game), name, number: numberOf(src.full, name), role, big, small: rest.slice(2, 6), ...withPool(pool, big, rest.slice(2, 6)), headline: batHeadline(l), footer }
+  return { kind: 'game-bat', ...gameHead(src, game), name, number: numberOf(src.full, name), role, big, small: rest.slice(2, 6), ...withPool(pool, big, rest.slice(2, 6)), ...withStats(batStats(l)), headline: batHeadline(l), footer }
 }
 
 /** 單場投球: null when he did not pitch in that game. */
@@ -163,7 +185,7 @@ export function gamePitCard(src: StorySource, gameId: string, name: string): Sto
   }
   return {
     kind: 'game-pit', ...gameHead(src, game), name, number: numberOf(src.full, name), role,
-    big, small, ...withPool(pool, big, small),
+    big, small, ...withPool(pool, big, small), ...withStats(pitStats(l)),
     ...(l.strikes + l.balls > 0 ? { bar: { strikes: l.strikes, balls: l.balls } } : {}), headline: pitHeadline(l), footer,
   }
 }
@@ -205,6 +227,7 @@ export function seasonBatCard(src: StorySource, name: string): StoryCard | null 
   return {
     kind: 'season-bat', ...seasonHead(src, sr.season, l.g, date), name, number: numberOf(src.counted, name), role: POS[pos ?? ''] ?? '打者',
     ...seasonBatPicks(l),
+    ...withStats([{ label: 'AVG', value: f3(l.avg) }, { label: 'HR', value: String(l.hr) }, { label: 'RBI', value: String(l.rbi) }, { label: 'OPS', value: f3(l.ops) }]),
     headline: `${l.g} 場 ${l.ab} 打數 ${l.h} 安打，${l.hr} 全壘打、${l.rbi} 打點`, footer: '',
   }
 }
@@ -219,6 +242,7 @@ export function seasonPitCard(src: StorySource, name: string): StoryCard | null 
   return {
     kind: 'season-pit', ...seasonHead(src, sr.season, l.g, date), name, number: numberOf(src.counted, name), role: '投手',
     ...seasonPitPicks(l),
+    ...withStats([{ label: 'ERA', value: f2(l.era) }, { label: 'IP', value: l.ipDisplay }, { label: 'K', value: String(l.k) }, { label: 'WHIP', value: f2(l.whip) }]),
     ...(l.strikes + l.balls > 0 ? { bar: { strikes: l.strikes, balls: l.balls } } : {}),
     headline: `${l.g} 場 ${l.ipDisplay} 局，${l.k} 三振、防禦率 ${f2(l.era)}`, footer: '',
   }
@@ -233,14 +257,20 @@ export function storyCard(src: StorySource, kind: StoryKind, name: string, gameI
 
 /**
  * The card with the reader's own numbers: `keys` in the order picked, the first three in large type, the next four in the
- * line under them (keys the card does not have are skipped). No usable key: the card as it was.
+ * line under them (keys the card does not have are skipped). The poster templates' numbers follow the same picks.
+ * No usable key: the card as it was.
  */
 export function applyPicks(card: StoryCard, keys: string[] | null | undefined): StoryCard {
   const chosen = (keys ?? []).map((k) => card.pool.find((p) => p.key === k)).filter((p): p is StoryPick => !!p)
     .filter((p, i, a) => a.indexOf(p) === i).slice(0, PICK_MAX)
   if (!chosen.length) return card
   const plain = (p: StoryPick): StoryStat => ({ label: p.label, value: p.value })
-  return { ...card, big: chosen.slice(0, 3).map(plain), small: chosen.slice(3).map(plain), picks: chosen.map((p) => p.key) }
+  // the scorebook line: a game's 安打-打數 leads, and a game's 0 is left out (「0HR」 reads oddly)
+  const game = card.kind === 'game-bat'
+  const lead = chosen.filter((p) => p.code === 'H-AB')
+  const codes = [...lead, ...chosen.filter((p) => p.code !== 'H-AB')].filter((p) => !game || p.code === 'H-AB' || p.codeValue !== '0')
+    .slice(0, 5).map((p) => ({ label: p.code, value: p.codeValue }))
+  return { ...card, big: chosen.slice(0, 3).map(plain), small: chosen.slice(3).map(plain), picks: chosen.map((p) => p.key), ...(codes.length ? withStats(codes) : {}) }
 }
 
 /** 「限動_林昱丞_2026-11-18.png」 */
