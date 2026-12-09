@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyPicks, PICK_MAX, batHeadline, gameBatCard, gamePitCard, pitHeadline, seasonBatCard, seasonPitCard, storyCard, storyFileName, storyGames, storyPlayers, type StorySource } from './storyCard'
+import { applyPicks, PICK_MAX, batHeadline, batStats, pitStats, statLine, gameBatCard, gamePitCard, pitHeadline, seasonBatCard, seasonPitCard, storyCard, storyFileName, storyGames, storyPlayers, type StorySource } from './storyCard'
 import { SEED_DATASET } from './seed'
 import { battingLines, pitchingLines, summarizeGame } from './stats'
 import { DEFAULT_PARAMS } from './types'
@@ -99,6 +99,29 @@ describe('限時動態: the photo always covers its frame', () => {
   })
 })
 
+describe('海報模板的數據行', () => {
+  const zero = { ab: 0, h: 0, hr: 0, rbi: 0, r: 0, sb: 0, bb: 0, hbp: 0, h2: 0, h3: 0 }
+  it('a game at bat: 安打-打數, then what happened, at most four more', () => {
+    expect(statLine(batStats({ ...zero, ab: 1, h: 1, bb: 1, sb: 4, r: 2 }))).toBe('1-1 1BB 4SB 2R')
+    expect(statLine(batStats({ ...zero, ab: 4, h: 2, hr: 1, rbi: 3, r: 1, sb: 1, bb: 1, h2: 1 }))).toBe('2-4 1HR 2B 3RBI 1BB')
+    expect(statLine(batStats({ ...zero, ab: 3, h: 2, h2: 2 }))).toBe('2-3 2×2B')
+    expect(batStats({ ...zero, ab: 3 })).toEqual([{ label: 'H-AB', value: '0-3' }])
+  })
+  it('pitching keeps all four, a 0 included', () => {
+    const s = pitStats({ ipDisplay: '3.2', k: 3, bb: 0, r: 0 })
+    expect(s.map((x) => x.label)).toEqual(['IP', 'K', 'BB', 'R'])
+    expect(statLine(s)).toBe('3.2 IP  3 K  0 BB  0 R')
+  })
+  it('every card carries its stat line', () => {
+    const src: StorySource = { team: 'T', site: 'https://x.app', full: SEED_DATASET, counted: SEED_DATASET, params: DEFAULT_PARAMS, season: true }
+    const g = SEED_DATASET.games[0]
+    const name = storyPlayers(SEED_DATASET, g.id)[0]
+    const c = gameBatCard(src, g.id, name)!
+    expect(c.stats[0].label).toBe('H-AB')
+    expect(c.statLine).toBe(statLine(c.stats))
+  })
+})
+
 describe('限時動態: the reader picks the numbers (2026-12-09)', () => {
   it('every card offers a pool, and by default shows the site\'s numbers', () => {
     for (const c of [gameBatCard(src, game.id, hitter.name)!, gamePitCard(src, game.id, pitcher.name)!, seasonBatCard(src, hitter.name)!, seasonPitCard(src, pitcher.name)!]) {
@@ -116,5 +139,15 @@ describe('限時動態: the reader picks the numbers (2026-12-09)', () => {
     expect(p.picks).toEqual(['rbi', 'hab', 'bb', 'tb'])
     expect(applyPicks(c, c.pool.map((x) => x.key)).picks).toHaveLength(PICK_MAX)
     expect(applyPicks(c, ['hr', 'hr', 'missing', 'r']).picks).toEqual(['hr', 'r'])
+  })
+  it('the poster numbers follow the picks: 安打-打數 first, a game\'s 0 left out', () => {
+    const c = gameBatCard(src, game.id, hitter.name)!
+    const p = applyPicks(c, ['rbi', 'hab'])
+    expect(p.stats[0]).toEqual({ label: 'H-AB', value: `${hitter.h}-${hitter.ab}` })
+    expect(p.stats.every((x) => x.label === 'H-AB' || x.value !== '0')).toBe(true)
+    expect(p.statLine.startsWith(`${hitter.h}-${hitter.ab}`)).toBe(true)
+    const s = applyPicks(seasonPitCard(src, pitcher.name)!, ['k', 'whip'])
+    expect(s.stats.map((x) => x.label)).toEqual(['K', 'WHIP'])
+    expect(s.statLine).toBe(`${s.stats[0].value} K  ${s.stats[1].value} WHIP`)
   })
 })
