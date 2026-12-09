@@ -49,6 +49,9 @@ Claude 會在 `supabase/migrations/` 多一個檔案並告訴你。到 Supabase 
   3. 對方重新用「第一次使用」輸入 email、新邀請碼並設定新密碼
 - **懷疑帳號被盜**：在帳號管理按那個人的「重發邀請碼」（被盜的帳號立刻失去權限），再照上面「忘記密碼」重新啟用；到 Supabase → Table Editor → `audit_log` 查被改了什麼，用每日備份還原。完整說明見 [SECURITY.md](SECURITY.md)
 
+- **邀請碼自動寄信**（選用）：設定一次後，「帳號管理」新增帳號或重發邀請碼時，網站自動把邀請碼寄給對方（勾「新增後自動寄邀請信」，預設開著）。
+  設定方式在 docs/SETUP.md 的「邀請碼自動寄信」。換屆時如果換了寄件的 Gmail，到 Supabase → Edge Functions → Secrets 改 `GMAIL_USER`、`GMAIL_APP_PASSWORD`。
+
 ## 備份與還原
 
 - 每天自動備份：GitHub → **Actions** → **每日備份資料** → 點一次執行 → 下方 **Artifacts** 下載
