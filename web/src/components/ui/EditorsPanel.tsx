@@ -8,7 +8,7 @@ import { Tabs } from './Tabs'
 import { addMember, listEditors, removeEditor, resetEditor, setMemberAlbums, setMemberPlayer, setMemberRole, type Role } from '../../data/supabase'
 import { accountPlayer } from '../../data/myPlayer'
 import { sortRoster } from '../../data/rosterSort'
-import { MEMBER_BATCH_MAX, checkEditorEmail, editorState, formatInviteCode, inviteMessage, readMemberList, type Editor, type MemberLine } from '../../data/editors'
+import { EDITOR_SORT_LABEL, MEMBER_BATCH_MAX, checkEditorEmail, editorState, readEditorSort, sortEditors, type EditorSort, formatInviteCode, inviteMessage, readMemberList, type Editor, type MemberLine } from '../../data/editors'
 import { cx } from '../../lib/format'
 import { useDataStore } from '../../store/data'
 import { ROLE_LABEL, useAccess } from '../../hooks/useAccess'
@@ -28,6 +28,9 @@ interface BatchRow extends MemberLine { role: Role; code?: string; error?: strin
 // back does not lose them. Never stored (the database keeps only their hashes) and dropped when the account changes.
 let kept: { for: string; rows: BatchRow[] } = { for: '', rows: [] }
 const AREA = 'w-full min-w-0 rounded-[10px] border border-transparent bg-surface-3/60 px-3 py-2 text-[13px] leading-relaxed text-ink placeholder:text-muted resize-y hover:bg-surface-3 focus:bg-surface focus:border-[color-mix(in_srgb,var(--ink)_30%,transparent)] focus:outline-none transition-colors motion-reduce:transition-none disabled:opacity-50'
+/** the list's order, kept on this device */
+const SORT_KEY = 'bafin.accounts.sort.v1'
+const loadSort = (): EditorSort => { try { return readEditorSort(localStorage.getItem(SORT_KEY)) } catch { return 'old' } }
 const copyText = (text: string) => navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('這個瀏覽器不能自動複製，請自己選取文字複製'))
 
 /** 帳號管理: admins add accounts with a role (球員 / 紀錄員 / 管理者), one at a time or a pasted list, change roles, re-issue 邀請碼 and remove people. */
@@ -51,6 +54,8 @@ export function EditorsPanel() {
   const [progress, setProgress] = useState<{ done: number; of: number } | null>(null)
   const [batch, setBatchState] = useState<BatchRow[]>(() => (kept.for === me ? kept.rows : []))
   const [copied, setCopied] = useState<Set<string>>(() => new Set())
+  const [sortBy, setSortByState] = useState<EditorSort>(loadSort)
+  const setSortBy = (v: EditorSort) => { setSortByState(v); try { localStorage.setItem(SORT_KEY, v) } catch { /* private mode: only for this visit */ } }
   const setBatch = (rows: BatchRow[]) => { kept = { for: me, rows }; setBatchState(rows) }
   useEffect(() => { if (kept.for !== me) setBatchState([]) }, [me])   // (another account never sees the last one's codes)
   const many = useMemo(() => readMemberList(paste, editors ?? []), [paste, editors])
@@ -77,6 +82,10 @@ export function EditorsPanel() {
   const playersKnown = !!editors?.some((e) => e.player !== undefined)
   // 可編輯相簿 (2026-12-05): only once the album_editors migration added the column
   const albumsKnown = !!editors?.some((e) => e.albums !== undefined)
+  const sortOptions = (['old', 'new', 'role', 'note', 'email', ...(editors?.some((e) => e.user_id !== undefined) ? ['state' as const] : []), ...(playersKnown ? ['player' as const] : [])] as EditorSort[])
+    .filter((k) => k !== 'role' || rolesKnown).map((k) => ({ value: k, label: EDITOR_SORT_LABEL[k] }))
+  const order = sortOptions.some((o) => o.value === sortBy) ? sortBy : 'old'
+  const shown = editors ? sortEditors(editors, order, { playerOf: (e) => accountPlayer({ player: e.player ?? null, note: e.note }, roster) ?? '' }) : null
   const playerOptions = (e: Editor) => {
     const auto = accountPlayer({ player: null, note: e.note }, roster)
     const names = roster.map((p) => p.name)
@@ -147,9 +156,15 @@ export function EditorsPanel() {
   return (
     <Card title="帳號管理" subtitle="球員、教練登入看全部數據；紀錄員還能紀錄與修改；管理者還能管理帳號">
       <div className="flex flex-col gap-3 text-[13px]">
+        {editors && editors.length > 1 && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-muted tnum">{editors.length} 個帳號</span>
+            <Select size="sm" aria-label="帳號排序" value={order} onChange={(ev) => setSortBy(ev.target.value as EditorSort)} options={sortOptions} className="w-[190px]" />
+          </div>
+        )}
         <ul className="flex flex-col divide-y divide-border rounded-[var(--radius-sm)] border border-border">
           {editors === null && <li className="px-3 py-2.5 text-muted">載入中…</li>}
-          {editors?.map((e) => {
+          {shown?.map((e) => {
             const mine = e.email.toLowerCase() === me
             return (
               <li key={e.email} className="flex flex-wrap items-center gap-2 px-3 py-2">
