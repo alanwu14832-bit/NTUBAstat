@@ -51,6 +51,8 @@ Claude 會在 `supabase/migrations/` 多一個檔案並告訴你。到 Supabase 
 
 - **邀請碼自動寄信**（選用）：設定一次後，「帳號管理」新增帳號或重發邀請碼時，網站自動把邀請碼寄給對方（勾「新增後自動寄邀請信」，預設開著）。
   設定方式在 docs/SETUP.md 的「邀請碼自動寄信」。換屆時如果換了寄件的 Gmail，到 Supabase → Edge Functions → Secrets 改 `GMAIL_USER`、`GMAIL_APP_PASSWORD`。
+- **比賽推播通知**（選用）：設定一次後，球員、家長在「即時比分」按「比賽通知」，比賽開打、得分、終場時手機會跳通知（紀錄員記比賽時自動送出）。
+  設定方式在 docs/SETUP.md 的「比賽推播通知」。金鑰在 Supabase → Edge Functions → Secrets 的 `VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`，換了金鑰每個人要重新開一次通知。
 
 ## 備份與還原
 
