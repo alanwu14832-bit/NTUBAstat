@@ -24,6 +24,9 @@ A database change needs a migration in both repos, and the user must run it in b
   `OPENPYXL_LXML=False` keeps the committed files' XML layout. Its 總表 formulas must give the site's numbers.
 - `data/` (`games/`, `legacy/`, `BAFIN_棒球數據總表.xlsx`) and `web/src/data/seed/` — BaFiN's sample games, **test
   fixtures only**. The site never ships them (`__TEAM_SEED__` is false outside `vite test`).
+- 備份補球員卡照片設定 (2026-12-13, the user: 「先補漏掉的球員照片設定」; all three sites): the daily backup (`.github/workflows/backup.yml`)
+  also saves `player_photos` (which photo, where it sits). The photo files, accounts (`editors`), `audit_log` and the rest stay out:
+  the repo is public, so its Actions artifacts can be downloaded; anything with an email goes to the private console instead.
 
 ## Rules
 - Team identity (name as written in games, display names, innings, file prefix) lives in `web/src/config/teamDefaults.ts`.
