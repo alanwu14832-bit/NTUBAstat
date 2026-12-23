@@ -583,6 +583,9 @@ A database change needs a migration in both repos, and the user must run it in b
   made in the browser by 帳號管理's `PushKeysCard`; a score's Topic is its game, so a newer score replaces a waiting one).
   Checked with http_ece decrypting its output, a stand-in Supabase and push services, and Chromium (the worker shows a
   delivered push); a real phone was not tried (the session's Chromium has no push service).
+  The migration stops before changing anything where a `push_subscriptions` that is not ours (no `p256dh` column) already stands —
+  the 系隊's database holds one of unknown origin (found 2026-12-23, left alone) — and its message gives the line that renames
+  it; run over it, the file would have looked fine, left notifications dead and taken that table's grants (`taken` in tests/run.sh).
 - 總控台 (2026-12-11, the user: 「一站式監管的平台」, picked 「走 B，開新的私人 repo」; all three sites): the maintainer's private
   console (`alanwu14832-bit/stathq`, its own repo and notes) reads two things from each site, and nothing else here knows about it.
   (1) `/version.json`, written after every build by `web/scripts/version.mjs` (npm `postbuild`, after archive.mjs; never fails
