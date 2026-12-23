@@ -4,8 +4,11 @@
 {
   "name": "ntubtstat",
   "compatibility_date": "2026-09-01",
+  // 只有「沒有這個檔案」的網址才會經過這支程式：分享到 LINE 的預覽、更新途中少掉的檔案（說明在 worker/index.js 最上面）
+  "main": "worker/index.js",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // 單頁網站：/batting 這類網址都交給 index.html
     "not_found_handling": "single-page-application"
   }
