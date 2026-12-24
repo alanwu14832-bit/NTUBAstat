@@ -314,7 +314,7 @@ A database change needs a migration in both repos, and the user must run it in b
   排版的零件 — `Lead` (the dark opening), `Plate`, `BarActions` (a page's buttons in the top bar), `Cols` (columns by the page's own room),
   `FigureTable` (names, one leading figure, a bar, the team's dashed line: `ROW_DASH`), `Card` (`corner`, `label`), `lib/boxHeight` (a long
   table's box ends in the middle of a row), `Portrait` (a player lit in front of his own photo, the ground dark; his number huge and
-  faint without one). Where he stands in the photo is `look.who` (`data/photoWho.json` is the 系隊's photos of that day, `{}` here, found by the photo
+  faint without one). Where he stands in the photo is `look.who` (`data/photoWho.json` for the photos of that day (each site its own), found by the photo
   dialog when one is saved; `data/playerPhotos`), so no new files and no migration. `lib/photoSrc` gives the photo itself here (only
   the 系隊's site, on Vercel, has a small copy made). **照片 opens only once the stored rows have been read**
   (`refreshPlayerPhotos()` answers true; `settled` in `usePlayerPhotos`): opened on an empty look it saved that over the placement; after a
@@ -331,8 +331,11 @@ A database change needs a migration in both repos, and the user must run it in b
   back on 投球), 全隊第一 (`data/playerPlaces`, `PlayerPlacesCard`: good news only, the 看點's rules), 數據 as one card (`PlayerNumbersCard`),
   落點 beside 隊內百分位 (one line while the sample is small; bars and radar rank by the same ruler), 走勢, 每一場的每一個打席, the splits, and for
   a player who bats and pitches a dark block of his other half that opens that tab (`OtherHalf`).
-  Paper (index.css `@media print`): the board's halves one under the other, charts as wide as their card, no row cut between two sheets —
-  print a game after changing the board or a chart.
+  Paper (index.css `@media print`): the board's halves one under the other, charts as wide as their card, no row cut between two sheets,
+  比賽附註 on one sheet — print a game after changing the board or a chart.
+  A field chart's five depths (`DEPTHS` in charts/FieldSlices) are picked so the figure on a slice reads ≥ 4.5:1 in every team's colours,
+  light and dark (`nine.test` works it out from the tokens); what slides in from the side is cut at the page's own edge, or an iPad's
+  page could be dragged sideways until it had.
   `bafinstat/tools/gamesim/gamepage.mjs` reads a game's page back against the answer keys: rerun it with game1–4 after changes to that page.
 - 紀錄規則檢查 (2026-12-13, the user's ask; all three sites): `thirdOutRule` blocks a run only when the third out is the batter
   before first base or a forced runner — a caught fly is the play's first out (`caughtFly`: 外飛／內飛／界外飛／犧飛, a 雙殺 on
