@@ -27,7 +27,12 @@ export const PEEK_DOCKED = '(min-width: 1280px)'
 /** From this width (and below PEEK_DOCKED) the panel lies over the page's right side, not modal: the table stays in reach
  *  (the user's list, item 9; it used to be a dialog in the middle). Below it, a phone: a sheet from the bottom. */
 export const PEEK_SIDE = '(min-width: 640px)'
-const rowOf = (name: string) => document.querySelector<HTMLElement>(`[data-row-key="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(name) : name.replace(/"/g, '\\"')}"]`)
+/** his row: the one just picked where several tables have him (投球: the wall, 投手, 最近四場…), else the first on the screen, else the first */
+const rowOf = (name: string): HTMLElement | null => {
+  const all = [...document.querySelectorAll<HTMLElement>(`[data-row-key="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(name) : name.replace(/"/g, '\\"')}"]`)]
+  const seen = all.filter((el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight })
+  return seen.find((el) => el.contains(document.activeElement) || el.matches(':hover')) ?? seen[0] ?? all[0] ?? null
+}
 
 /** the address carries the open summary (?peek=名字): a link opens it, the back button closes it */
 export const PEEK_PARAM = 'peek'
@@ -266,7 +271,7 @@ function PeekBody({ data, photo, order, onPick, onClose, docked }: { data: PeekD
           <section className="flex flex-col gap-2">
             <Head note={hasField ? `${data.balls} 球` : undefined}>{data.tab === 'pitching' ? '被擊球落點' : '落點'}</Head>
             <div className="flex items-center gap-4">
-              {hasField && <div className={cx('shrink-0', data.splits.length ? 'w-[168px]' : 'w-[240px] mx-auto')}><FieldSlices zones={data.zones} label={`${data.name} 的${data.tab === 'pitching' ? '被擊球' : '擊球'}落點`} /></div>}
+              {hasField && <div className={cx('shrink-0', data.splits.length ? 'w-[168px]' : 'w-[240px] mx-auto')}><FieldSlices small={data.splits.length > 0} zones={data.zones} label={`${data.name} 的${data.tab === 'pitching' ? '被擊球' : '擊球'}落點`} /></div>}
               {data.splits.length > 0 && (
                 <dl className="min-w-0 flex-1 flex flex-col gap-3">
                   {data.splits.map((x) => (

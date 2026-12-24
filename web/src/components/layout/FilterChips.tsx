@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { usePageFilters } from '../../hooks/usePageFilters'
 import { X } from 'lucide-react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -125,9 +125,9 @@ const md = (iso: string) => (iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slic
 
 /**
  * Under the page title: what the numbers on this page cover (how many games, up to which date) and every active
- * filter as a chip with its own ✕, so the scope is visible without opening the filter panel.
+ * filter as a chip with its own ✕, so the scope is visible without opening the filter panel. `aside`: at the line's end.
  */
-export function FilterChips() {
+export function FilterChips({ aside }: { aside?: ReactNode } = {}) {
   const filters = usePageFilters()
   const setFilters = useDataStore((s) => s.setFilters)
   const resetFilters = useDataStore((s) => s.resetFilters)
@@ -151,7 +151,7 @@ export function FilterChips() {
   each('position', (v) => `守位：${v} ${POSITION_LABEL[v] ?? ''}`.trim())
   const last = games.reduce((m, g) => (g.date > m ? g.date : m), '')
   return (
-    <div className="flex items-center gap-1.5 flex-wrap text-[12px] -mt-2 mb-1" aria-label="資料範圍">
+    <div className="scope-line flex items-center gap-1.5 flex-wrap text-[13px]" aria-label="資料範圍">
       <span className="text-muted mr-1">{chips.length ? '篩選：' : '全部比賽・'}{games.length} 場{last ? `・資料截至 ${md(last)}` : ''}</span>
       {chips.map((c) => (
         <button key={c.key} type="button" onClick={() => setFilters(c.clear)} aria-label={`移除篩選 ${c.label}`}
@@ -160,6 +160,7 @@ export function FilterChips() {
         </button>
       ))}
       {chips.length > 1 && <button type="button" onClick={resetFilters} className="h-7 px-2 text-muted underline underline-offset-2 cursor-pointer hover:text-ink">清除全部</button>}
+      {aside && <span className="ml-auto shrink-0">{aside}</span>}
     </div>
   )
 }
