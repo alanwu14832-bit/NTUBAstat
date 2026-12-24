@@ -45,7 +45,7 @@ afterEach(() => { cleanup(); try { localStorage.clear() } catch { /* none */ } }
 
 describe('球員 opens on the signed-in player', () => {
   const names = SEED_DATASET.roster.map((p) => p.name)
-  const shown = () => (screen.getByRole('button', { name: /換球員/ }).textContent ?? '')
+  const shown = () => (screen.getByRole('button', { name: /換球員/ }).getAttribute('aria-label') ?? '')
   const page = (url: string) => render(<MemoryRouter initialEntries={[url]}><Routes><Route path="/players" element={<PlayersPage />} /></Routes></MemoryRouter>)
 
   it('his own page over the one this device looked at last; a link still wins', async () => {
