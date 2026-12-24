@@ -12,7 +12,7 @@ export function PlayRow({ mark, it, weTop, brief, right, open, onToggle, childre
   const w = shortOf(it), score = 'score' in it ? it.score : undefined, under = [it.kind === 'pa' && (brief ? it.earlier : it.between), w.back].filter(Boolean).join('，')
   const line = (
     <>
-      <span aria-hidden className="shrink-0 w-8 flex justify-start text-ink-2">{mark}</span>
+      <span aria-hidden className="shrink-0 w-[var(--mark,2rem)] flex justify-start text-ink-2">{mark}</span>
       <span className="min-w-0 flex-1">
         <span className="sr-only">{it.kind === 'pa' && it.moves.map((m) => `${m.text}。`).join('')}{itemText(it)}</span>
         <span aria-hidden className="flex flex-wrap items-baseline gap-x-2 min-w-0">{w.who && <span className="font-display font-bold text-[17px] leading-[1.4] whitespace-nowrap">{w.who}</span>}{w.what && <span className="text-[14px] leading-[1.45] font-medium">{w.what}</span>}</span>
@@ -25,7 +25,7 @@ export function PlayRow({ mark, it, weTop, brief, right, open, onToggle, childre
   const cls = 'w-full flex items-center gap-3 min-h-[58px] py-[7px] text-left'
   return (
     <>
-      {onToggle ? <button type="button" aria-expanded={open} onClick={onToggle} title={open ? '收起逐球' : '看每一球'} className={cx(cls, 'cursor-pointer')}>{line}</button> : <div className={cls}>{line}</div>}
+      {onToggle ? <button type="button" aria-expanded={open} onClick={onToggle} title={open ? '收起逐球' : '看每一球'} className={cx(cls, 'cursor-pointer focus-visible:[outline-offset:-2px]')}>{line}</button> : <div className={cls}>{line}</div>}
       {open && children}
     </>
   )

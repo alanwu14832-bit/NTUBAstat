@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildFeed, liveSourceOf } from './broadcast'
 import { boardOf, heroOf, playsBetween, viewOf, type BoardView, type PlayScene } from './boardPlay'
-import { score, weBatTop, type RecordState } from '../record/model'
+import { addPitch, commitPA, courtesyRunner, defaultPlan, newGame, runnerEvent, score, weBatTop, type RecordState } from '../record/model'
 import { halfPlayed } from '../record/upNext'
 import { NAMES, playGameWith } from '../test/simGame'
 
@@ -82,6 +82,18 @@ describe('the board follows the recorder', () => {
   })
 })
 
+describe('a 臨時代跑', () => {
+  // (written on the runner alone, not on the row: his disc turned into the batter's number while he ran, and back)
+  it('wears his own number all the way', () => {
+    const pa = (s: RecordState, r: string) => { const x = addPitch(s, 'IP'); return commitPA(x, defaultPlan(x, r)) }
+    const men = NAMES.slice(0, 9), game = newGame({ id: 'G20261224-09', date: '2026-12-24', tournament: '友誼賽', opponent: '對手', homeAway: '客', innings: 7 }, men.map((name) => ({ name, pos: 'DH' })), men[8])
+    const s = courtesyRunner(pa(game, '一安'), 0, men[6]), his = num(men[6])
+    expect(view(s).board.runners.map((r) => r.n)).toEqual([his])
+    const single = playsBetween(view(s), view(pa(s, '一安')))[0], steal = playsBetween(view(s), view(runnerEvent(s, 0, 'us', 'sb')))[0]
+    expect([single.run.find((r) => r.from === 1)!.n, steal.run[0].n]).toEqual([his, his])
+  })
+})
+
 describe('what the board says', () => {
   it('the score, the line score, the hits and who is on base are the recording model’s', () => {
     for (const s of steps(9)) {
@@ -90,6 +102,13 @@ describe('what the board says', () => {
       for (const x of b.sides) expect(x.line.reduce<number>((a, v) => a + (typeof v === 'number' ? v : 0), 0)).toBe(x.runs)
       if (!b.over) expect(b.runners.map((r) => r.base).sort()).toEqual(s.runners.map((r) => r.base).sort())
     }
+  })
+  it('an opponent the recorder wrote by his number wears it on the bases; one with a name, or none, his place in the order', () => {
+    const s = steps(3).find((x) => x.runners.length > 1 && x.runners.every((r) => r.side === 'opp'))!
+    const [a, b] = s.runners, wrote = (n: string | undefined, m: string | undefined) => boardOf({ ...s, pitching: s.pitching.map((p, i) => (i === a.row ? { ...p, oppBatter: n } : i === b.row ? { ...p, oppBatter: m } : p)) }, [], { num, regulation: 7 }).runners.slice(0, 2).map((r) => r.n)
+    const order = [a, b].map((r) => String(s.pitching[r.row].oppOrder))
+    expect(wrote('14', '88')).toEqual(['14', '88'])
+    expect(wrote('陳某', undefined)).toEqual(order)
   })
   it('our strikeout is the pitcher’s: his name, whom he struck out, how many today, and the cards', () => {
     const found: Array<ReturnType<typeof view>> = []

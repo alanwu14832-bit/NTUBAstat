@@ -9,15 +9,16 @@ import { QuickView } from './GameBar'
 import { canCoach, useAccess } from '../../hooks/useAccess'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import { usePageTitle } from '../../lib/pageTitle'
-import { md } from '../../lib/dates'
+import { monthDay } from '../../lib/dates'
 import { cx } from '../../lib/format'
 import { calendarUrl, dayOf, daysUntil, whenLabel } from '../../data/schedule'
 import { TEAM_NAME } from '../../data/seed'
 import type { Dataset, Game } from '../../data/types'
 
-/** On the schedule or called off, with nothing recorded and nobody recording it now. */
-export const notPlayed = (ds: Pick<Dataset, 'batting' | 'pitching'>, game: Game, live: ReadonlySet<string>): boolean =>
-  !!game.status && !live.has(game.id) && !ds.batting.some((r) => r.gameId === game.id) && !ds.pitching.some((r) => r.gameId === game.id)
+/** On the schedule or called off, with nothing recorded and nobody recording it now; or a game that was started and left without a single
+ *  plate appearance (it read as a 0:0 that was over) — a recorder (`editor`) gets that one's own page, where it can be typed in or deleted. */
+export const notPlayed = (ds: Pick<Dataset, 'batting' | 'pitching'>, game: Game, live: ReadonlySet<string>, editor = false): boolean =>
+  (!!game.status || !editor) && !live.has(game.id) && !ds.batting.some((r) => r.gameId === game.id) && !ds.pitching.some((r) => r.gameId === game.id)
 
 /**
  * The page of a game that has not been played, or was called off (2026-12-23): when and where, or that it is off. The
@@ -32,7 +33,7 @@ export function NotPlayed({ game: g, mode, onClose }: { game: Game; mode: 'sheet
   const n = daysUntil(g.date)
   const Title = page ? 'h1' : 'h2'
   const day = `${Number(g.date.slice(5, 7))}/${Number(g.date.slice(8, 10))}`
-  const heading = <span className="min-w-0 truncate text-[17px] font-bold">{md(g.date)} {g.opponent}</span>
+  const heading = <span className="min-w-0 truncate text-[17px] font-bold">{monthDay(g.date)} {g.opponent}</span>
   usePageTitle(`${TEAM_NAME} vs ${g.opponent}`)
   // the visitors on the left, as on the board
   const us = { name: TEAM_NAME, mark: <TeamLogo size={36} /> }, them = { name: g.opponent, mark: <OppMark name={g.opponent} size={36} /> }
@@ -41,8 +42,9 @@ export function NotPlayed({ game: g, mode, onClose }: { game: Game; mode: 'sheet
     <>
       <section data-bleed aria-label="比賽時間與地點">
         <div data-board className="lead @container/lead">
-          <Seams half={330} className="top-0 hidden @5xl/lead:block" />
-          <Seams w={820} h={300} half={218} r={560} gap={18} className="top-0 hidden @2xl/lead:block @5xl/lead:hidden" />
+          {/* (from under the names down, round the day: a team's name of any length stands clear of them) */}
+          <Seams half={330} className="top-0 hidden @5xl/lead:block [mask-image:linear-gradient(transparent_112px,#000_148px)]" />
+          <Seams w={820} h={300} half={218} r={560} gap={18} className="top-0 hidden @2xl/lead:block @5xl/lead:hidden [mask-image:linear-gradient(transparent_112px,#000_148px)]" />
           <Title className="sr-only">{TEAM_NAME} vs {g.opponent}</Title>
           <div className="lead-in py-[18px] @2xl/lead:py-[26px]">
             <p className="flex items-baseline justify-between gap-4 text-[14px] text-[var(--board-soft)]"><span className="min-w-0">{[g.tournament, g.venue || '場地未定'].filter(Boolean).join('　')}</span><span className={cx('shrink-0 font-bold', off ? 'text-[#ff8d80]' : 'text-[var(--board-ink)]')}>{off ? '已取消' : n < 0 ? '還沒紀錄' : '還沒開打'}</span></p>

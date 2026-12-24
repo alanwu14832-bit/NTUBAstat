@@ -25,11 +25,13 @@ export const ZONE_AT: Record<FieldZone, { name: string; code: string }> = {
   '3B': { name: '三壘', code: '3B' }, SS: { name: '游擊', code: 'SS' }, '2B': { name: '二壘', code: '2B' }, '1B': { name: '一壘', code: '1B' }, P: { name: '投捕', code: 'P・C' },
 }
 
-/** How deep a slice is painted: 0 for none, else from a third of our colour up to all of it at the field's highest count. */
-export const depthOf = (n: number, max: number) => (n <= 0 || max <= 0 ? 0 : 0.34 + 0.66 * Math.min(1, n / max))
+/** How deep a slice is painted: 0 for none, else one of five steps, all of our colour at the field's highest count. Steps, not every
+ *  shade between: these are the depths at which the small figures read (4.5:1) in all three team colours, light and dark. */
+export const DEPTHS = [0.32, 0.48, 0.7, 0.85, 1]
+export const depthOf = (n: number, max: number) => (n <= 0 || max <= 0 ? 0 : DEPTHS[Math.round(Math.min(1, n / max) * (DEPTHS.length - 1))])
 const paint = (depth: number, some = false) => (depth > 0 ? `color-mix(in srgb, var(--ours) ${Math.round(depth * 100)}%, var(--surface))` : some ? 'color-mix(in srgb, var(--ours) 14%, var(--surface))' : 'var(--surface-2)')
-/** what is written on it: our colour's own ink where the paint is (nearly) all of it, else the page's (dark mode turns sooner: --ours-mid-ink) */
-const inkAt = (depth: number) => (depth > 0.88 ? 'var(--ours-ink)' : depth > 0.62 ? 'var(--ours-mid-ink)' : 'var(--ink)')
+/** what is written on it: the page's ink on the pale steps, our colour's own on the last; the two between go by the theme (--ours-mid-ink) */
+export const inkAt = (depth: number) => (depth > 0.9 ? 'var(--ours-ink)' : depth > 0.5 ? 'var(--ours-mid-ink)' : 'var(--ink)')
 export const fillOf = (n: number, max: number) => paint(depthOf(n, max))
 export const inkOf = (n: number, max: number) => inkAt(depthOf(n, max))
 
@@ -39,6 +41,10 @@ export function pctOf(n: number, total: number): string {
   const p = Math.round((n / total) * 100)
   return p === 0 ? '<1' : String(p)
 }
+
+const INFIELD: FieldZone[] = ['3B', 'SS', '2B', '1B']
+/** The infield's slices are narrow: from this many characters on, 安打 stands over 球數 there, or it runs into the next slice's. */
+export const stackAt = (longest: number, small: boolean): 'always' | 'narrow' | 'no' => (longest > (small ? 4 : 5) ? 'always' : !small && longest === 5 ? 'narrow' : 'no')
 
 /**
  * `zones`: the balls in each slice. `hits` (2026-12-24): the hits among them; each slice then reads 安打／球數 and is coloured by its
@@ -52,16 +58,17 @@ export function FieldSlices({ zones, hits, label, unit = '球', pct = false, sma
   const text = (z: FieldZone) => (pct ? `${pctOf(zones[z], total)}%` : hits ? `${hits[z]}/${zones[z]}` : String(zones[z]))
   const hover = (z: FieldZone) => (pct ? `${text(z)}（${zones[z]} ${unit}）` : hits ? `${zones[z]} ${unit}，${hits[z]} 安打` : `${zones[z]} ${unit}`)
   const words = FIELD_ZONES.filter((z) => zones[z] > 0).sort((a, b) => by[b] - by[a] || zones[b] - zones[a]).map((z) => `${ZONE_AT[z].name} ${text(z)}`).join('、')
+  const stack = hits && !pct ? stackAt(Math.max(...INFIELD.map((z) => text(z).length)), small) : 'no'
   return (
     <div role="img" aria-label={`${label}：${words || '沒有記到落點'}`} className={cx('@container/field relative w-full aspect-[4/3]', className)}>
       <svg aria-hidden viewBox="0 0 400 300" className="absolute inset-0 size-full block">
         {FIELD_ZONES.map((z) => <path key={z} data-zone={z} d={SHAPES[z].d} fill={paint(depthOf(by[z], max), zones[z] > 0)} stroke="var(--surface)" strokeWidth="3"><title>{`${ZONE_AT[z].name}：${hover(z)}`}</title></path>)}
       </svg>
       {FIELD_ZONES.map((z) => {
-        const { x, y } = SHAPES[z]
+        const { x, y } = SHAPES[z], over = stack !== 'no' && INFIELD.includes(z) && cx('flex flex-col items-center gap-px', stack === 'narrow' && '@sm/field:block')
         return (
           <span key={z} aria-hidden className={cx('pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center figure leading-none whitespace-nowrap', !small && 'gap-[3px] @sm/field:gap-[5px]')} style={{ left: `${x / 4}%`, top: `${y / 3}%`, color: inkAt(depthOf(by[z], max)) }}>
-            <span className={cx('font-bold', small ? 'text-[14px]' : 'text-[20px] @sm/field:text-[28px]')}>
+            <span className={cx('font-bold', small ? 'text-[14px]' : 'text-[20px] @sm/field:text-[28px]', over)}>
               {pct ? pctOf(zones[z], total) : by[z]}
               {(pct || hits) && <span className={cx('font-semibold', small ? 'text-[12px]' : 'text-[14px] @sm/field:text-[17px]')}>{pct ? '%' : `/${zones[z]}`}</span>}
             </span>

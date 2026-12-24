@@ -9,10 +9,8 @@ import { SEED_DATASET } from '../data/seed'
 import { summarizeGame } from '../data/stats'
 import { Card } from '../components/ui/Card'
 import { SectionNav } from '../components/layout/SectionNav'
-import { StoryRow } from '../components/ui/SeasonHero'
 import { OverviewPage } from '../pages/Overview'
 import { TEAM } from '../config/team'
-import type { Story } from '../data/stories'
 
 afterEach(cleanup)
 
@@ -51,20 +49,6 @@ describe('總覽 opens with the team', () => {
   })
 })
 
-describe('本季看點 and its dots', () => {
-  const stories: Story[] = [1, 2, 3].map((i) => ({ id: `s${i}`, kicker: `看點 ${i}`, text: `第 ${i} 則` }) as unknown as Story)
-  it('one dot per story, the first one marked', () => {
-    render(<MemoryRouter><StoryRow stories={stories} /></MemoryRouter>)
-    const dots = screen.getByRole('group', { name: '看點：第 1 則，共 3 則' })
-    expect(within(dots).getAllByRole('button')).toHaveLength(3)
-    expect(within(dots).getByRole('button', { name: '第 1 則' })).toHaveAttribute('aria-current', 'true')
-  })
-  it('no dots for a single story', () => {
-    render(<MemoryRouter><StoryRow stories={stories.slice(0, 1)} /></MemoryRouter>)
-    expect(screen.queryByRole('group')).toBeNull()
-  })
-})
-
 describe('區塊快捷鈕', () => {
   it('lists only the sections that are on the page, and jumps to one', () => {
     const jumped: string[] = []
@@ -83,13 +67,14 @@ describe('區塊快捷鈕', () => {
 })
 
 describe('2026-11-26: 球員卡 and 總覽 below the opening', () => {
+  // (2026-12-24: the card is the page's opening; PlayerStage draws what PlayerBackdrop did, for a player without photos)
   it('draws the jersey number behind the player card, hidden from screen readers, and nothing without a number', async () => {
-    const { PlayerBackdrop } = await import('../components/ui/PlayerArt')
-    const { container, rerender } = render(<PlayerBackdrop number="17" />)
+    const { PlayerStage } = await import('../components/ui/PlayerArt')
+    const { container, rerender } = render(<PlayerStage number="17" playKey="甲" />)
     const back = container.firstElementChild as HTMLElement
     expect(back).toHaveAttribute('aria-hidden')
     expect(back.textContent).toBe('17')
-    rerender(<PlayerBackdrop />)
+    rerender(<PlayerStage playKey="乙" />)
     expect((container.firstElementChild as HTMLElement).textContent).toBe('')
   })
   it('a counting figure always reads as its real value', async () => {

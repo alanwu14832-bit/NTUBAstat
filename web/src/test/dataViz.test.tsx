@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { fieldingFindings, playerBatFindings, playerPitFindings } from '../data/findings'
+import { fieldingFindings } from '../data/findings'
 import { gameErrors, positionStats } from '../data/fieldingView'
 import { paCell, paSummary, playerGamePAs } from '../data/playerView'
 import { FindingTiles } from '../components/ui/FindingTiles'
@@ -50,30 +50,6 @@ describe('the number cards each page opens with: good news only', () => {
     for (const bad of ['範圍', '代價', '外野']) expect(by[bad]).toBeUndefined()
     // a weak throwing arm is no card
     expect(byTag(fieldingFindings({ posStats, fielders, sb: 9, cs: 1, dp: 0 }))['阻殺']).toBeUndefined()
-  })
-  it('球員: strengths only — a hard-hit leader, the hand he hits better; no high strikeout rate, weak glove or poor RISP', () => {
-    const bat = L({ name: '甲', pa: 30, bb: 4, so: 9, kPct: 0.3, bbPct: 0.14, hard: 6, bipQuality: 10, hardPct: 0.6, hr: 1, rbi: 6, rispAB: 8, rispH: 1, rispAvg: 0.125, ops: 0.8 })
-    const pool = [bat, L({ pa: 20, bipQuality: 10, hardPct: 0.3, kPct: 0.2 }), L({ pa: 22, bipQuality: 9, hardPct: 0.2, kPct: 0.25 })]
-    const by = byTag(playerBatFindings({ bat, team: L({ hardPct: 0.35, kPct: 0.19, rispAvg: 0.29 }), pool, platoon: { L: { pa: 12, ops: 0.5 }, R: { pa: 18, ops: 0.9 } }, field: { positions: ['3B', '1B'], tc: 30, e: 3, fpct: 0.9 }, teamFpct: 0.96 }))
-    expect(by['長打']).toMatchObject({ tag: '長打', name: '強擊率', figure: '60%' })
-    expect(by['左右投']).toMatchObject({ name: '對右投 OPS', figure: '.900' })
-    for (const bad of ['選球', '得點圈', '守備']) expect(by[bad]).toBeUndefined()
-    const pit = playerPitFindings({ pit: L({ outs: 54, g: 5, ipDisplay: '18.0', era: 5.5, whip: 1.9, bf: 70, k: 10, kPct: 0.14, bbPct: 0.07, pc: 250, strikePct: 0.65, fStrikePct: 0.6 }), teamPitch: L({ outs: 108, era: 3.5, kPct: 0.2, bbPct: 0.1, strikePct: 0.6, fStrikePct: 0.55 }), pool: [] })
-    const pby = byTag(pit)
-    expect(pby['局數']).toMatchObject({ figure: '50%' })
-    expect(pby['控球']).toMatchObject({ figure: '7%' })
-    expect(pby['好球']).toMatchObject({ figure: '65%' })
-    for (const bad of ['三振', '防禦率', '運氣']) expect(pby[bad]).toBeUndefined()
-    expect(facts(pby['局數']!)).not.toContain('防禦率')
-  })
-  it('a ruler is only drawn where it has something to compare with: a team number', () => {
-    const bat = L({ name: '甲', pa: 30, kPct: 0.1, bbPct: 0.14, hard: 6, bipQuality: 10, hardPct: 0.6, hr: 1, rbi: 6, rispAB: 8, rispH: 4, rispAvg: 0.5, ops: 0.8 })
-    const all = [
-      ...playerBatFindings({ bat, team: L({ hardPct: 0.35, kPct: 0.19, rispAvg: 0.29 }), pool: [bat, L({ pa: 20, bipQuality: 10, hardPct: 0.3, kPct: 0.2 })], platoon: { L: { pa: 12, ops: 0.5 }, R: { pa: 18, ops: 0.9 } } }),
-      ...playerPitFindings({ pit: L({ outs: 54, g: 5, ipDisplay: '18.0', era: 1.5, whip: 1.1, bf: 70, k: 30, kPct: 0.4, bbPct: 0.07, pc: 250, strikePct: 0.65, fStrikePct: 0.6 }), teamPitch: L({ outs: 108, era: 3.5, kPct: 0.2, bbPct: 0.1, strikePct: 0.6, fStrikePct: 0.55 }), pool: [] }),
-    ]
-    expect(all.filter((f) => f.rail).length).toBeGreaterThan(3)
-    for (const f of all) if (f.rail) expect(f.rail.avg !== undefined || f.rail.value2 !== undefined).toBe(true)
   })
   it('FindingTiles: figure first, a card with a target jumps there, nothing to show draws nothing', () => {
     const el = document.createElement('div'); el.id = 'workload'; el.scrollIntoView = vi.fn(); document.body.appendChild(el)
@@ -191,7 +167,7 @@ describe('the charts', () => {
     expect(screen.getByRole('heading', { name: /10\/18 對 會計/ })).toBeInTheDocument()
     expect(screen.getByText('2 打點')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /2026-10-04 對 資管/ }))
-    expect(screen.getByRole('heading', { name: /10\/04 對 資管/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /10\/4 對 資管/ })).toBeInTheDocument()
     expect(within(screen.getByRole('complementary')).getByText('三振')).toBeInTheDocument()
   })
   it('落點 charts draw the same slices as 賽前近況: gaps go to their side, the catcher with the pitcher', () => {
@@ -207,7 +183,7 @@ describe('the charts', () => {
     for (const code of ['LF', 'LC', 'CF', 'RC', 'RF', '3B', 'SS', '2B', '1B']) expect(screen.getByText(code)).toBeInTheDocument()
     expect(screen.queryByText('游擊')).toBeNull()
     expect(screen.queryByRole('button', { name: '安打' })).toBeNull()
-    expect(screen.getByText('安打／球數，越深安打越多')).toBeInTheDocument()
+    expect(screen.getByText('安打／球數，顏色越濃安打越多')).toBeInTheDocument()
   })
   it('SprayFilterCard: the filters are there', () => {
     render(<SprayFilterCard rows={[]} />)
