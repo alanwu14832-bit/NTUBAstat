@@ -1,0 +1,1 @@
+import{l as t,b7 as o,r,bb as u,bZ as b,T as i}from"./index-gQsReiRi.js";import{f as c,g as m}from"./winTimeline-CXwfH_n2.js";const f=()=>m(i.innings,i.tiebreak);function p(){const s=t(e=>e.base),a=t(e=>e.demo),n=o();return r.useMemo(()=>c(u(b(s,a),"exclude"),f()),[s,a,n])}export{p as u};

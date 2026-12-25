@@ -1,0 +1,18 @@
+{
+  "name": "國立臺灣大學棒球隊",
+  "short_name": "NTUBT",
+  "lang": "zh-TW",
+  "start_url": "/v/20261217-1418-f241fa4/",
+  "scope": "/v/20261217-1418-f241fa4/",
+  "display": "standalone",
+  "background_color": "#f5f5f7",
+  "theme_color": "#f5f5f7",
+  "icons": [
+    {
+      "src": "/v/20261217-1418-f241fa4/mark.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
